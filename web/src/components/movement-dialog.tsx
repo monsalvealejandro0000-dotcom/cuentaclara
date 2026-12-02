@@ -1,7 +1,8 @@
 import * as React from 'react';
 import { api, errorFields, errorMessage } from '@/lib/api';
 import { useAuthed } from '@/lib/session';
-import { amountExample, amountPlaceholder, centsToInput, currencySymbol, money, parseMoney, pct, pctOf, todayISO } from '@/lib/format';
+import { Repeat } from 'lucide-react';
+import { amountExample, amountPlaceholder, centsToInput, currencySymbol, currentMonth, isDate, money, parseMoney, pct, pctOf, todayISO } from '@/lib/format';
 import type { Movement, MovementType } from '@/lib/types';
 import { VAT_LABELS, WITHHOLDING_SHORT } from '@/lib/tax';
 import { Button } from '@/components/ui/button';
@@ -24,23 +25,55 @@ export function RateOptions({ rates, selected, labels }: { rates: number[]; sele
   );
 }
 
-export type MovementDialogState = { movement?: Movement; type?: MovementType; date?: string };
+/** Fase 18: lo que se llevaba escrito en el registro rápido al tocar «Más opciones». */
+export type MovementDraft = {
+  type: MovementType;
+  date: string;
+  concept: string;
+  category: string;
+  base_cents: number | null;
+  vat_rate: number;
+  irpf_rate: number;
+  deductible: boolean;
+  repeat: boolean;
+};
 
-export function MovementDialog({ movement, type = 'ingreso', date, onClose, onSaved }: MovementDialogState & { onClose: () => void; onSaved: (m: Movement) => void }) {
+export type MovementDialogState = { movement?: Movement; type?: MovementType; date?: string; draft?: MovementDraft };
+
+export function MovementDialog({ movement, type = 'ingreso', date, draft, onClose, onSaved }: MovementDialogState & { onClose: () => void; onSaved: (m: Movement) => void }) {
   const { settings, meta } = useAuthed();
   const toast = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
-  const [f, setF] = React.useState(() => ({
-    type: movement?.type ?? type,
-    date: movement?.date ?? date ?? todayISO(),
-    concept: movement?.concept ?? '',
-    category: movement?.category ?? meta.categories[movement?.type ?? type][0],
-    base: centsToInput(movement?.base_cents),
-    vat: movement?.vat_rate ?? settings.default_vat_rate,
-    irpf: movement?.type === 'ingreso' ? movement.irpf_rate : settings.default_irpf_rate,
-    deductible: movement?.deductible ?? true,
-    notes: movement?.notes ?? '',
-  }));
+  const [f, setF] = React.useState(() =>
+    draft
+      ? {
+          type: draft.type,
+          date: draft.date,
+          concept: draft.concept,
+          category: draft.category,
+          base: centsToInput(draft.base_cents),
+          vat: draft.vat_rate,
+          irpf: draft.type === 'ingreso' ? draft.irpf_rate : settings.default_irpf_rate,
+          deductible: draft.deductible,
+          notes: '',
+          repeat: draft.repeat,
+        }
+      : {
+          type: movement?.type ?? type,
+          date: movement?.date ?? date ?? todayISO(),
+          concept: movement?.concept ?? '',
+          category: movement?.category ?? meta.categories[movement?.type ?? type][0],
+          base: centsToInput(movement?.base_cents),
+          vat: movement?.vat_rate ?? settings.default_vat_rate,
+          irpf: movement?.type === 'ingreso' ? movement.irpf_rate : settings.default_irpf_rate,
+          deductible: movement?.deductible ?? true,
+          notes: movement?.notes ?? '',
+          repeat: false,
+        },
+  );
+  // Fase 18: «Se repite cada mes», solo al crear y con fecha de este mes o de uno que viene.
+  const canRepeat = !movement && isDate(f.date) && f.date.slice(0, 7) >= currentMonth();
+  const repeat = canRepeat && f.repeat;
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [formError, setFormError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
@@ -73,13 +106,14 @@ export function MovementDialog({ movement, type = 'ingreso', date, onClose, onSa
       irpf_rate: f.type === 'ingreso' ? Number(f.irpf) : 0,
       deductible: f.type === 'gasto' ? f.deductible : true,
       notes: f.notes,
+      ...(movement ? {} : { repeat_monthly: repeat }),
     };
     setBusy(true);
     try {
       const res = movement
         ? await api<{ movement: Movement }>(`/movements/${movement.id}`, { method: 'PUT', body })
         : await api<{ movement: Movement }>('/movements', { method: 'POST', body });
-      toast(movement ? 'Movimiento actualizado' : 'Movimiento guardado');
+      toast(movement ? 'Movimiento actualizado' : repeat ? 'Movimiento guardado · se repetirá cada mes' : 'Movimiento guardado');
       onSaved(res.movement);
     } catch (err) {
       setErrors(errorFields(err));
@@ -143,6 +177,18 @@ export function MovementDialog({ movement, type = 'ingreso', date, onClose, onSa
             </span>
           </label>
         )}
+        {canRepeat && (
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-3 text-sm">
+            <input type="checkbox" name="repeat_monthly" className="mt-0.5 size-5 shrink-0 accent-[var(--positive-ink)]" checked={f.repeat} onChange={(e) => set('repeat', e.target.checked)} />
+            <span>
+              <span className="flex items-center gap-1.5 font-medium">
+                <Repeat className="size-4" aria-hidden="true" /> Se repite cada mes
+              </span>
+              <span className="block text-xs text-muted-foreground">Se anotará solo el día {Number(f.date.slice(8))} de cada mes. Lo cambias en Movimientos → Fijos.</span>
+            </span>
+          </label>
+        )}
+        {errors.repeat_monthly && <p className="text-xs font-semibold text-negative-ink">{errors.repeat_monthly}</p>}
         <Field id="mf-notes" label={<>Notas <span className="text-muted-foreground">(opcional)</span></>} error={errors.notes}>
           <Textarea name="notes" rows={2} maxLength={1000} value={f.notes} onChange={(e) => set('notes', e.target.value)} />
         </Field>

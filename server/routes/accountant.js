@@ -57,7 +57,7 @@ function clientSummary(db, clientId, today) {
   return { settings, reserve, next, activeReminders: rem.active.length };
 }
 
-export function registerAccountantRoutes(router, { db, today, legal, now: clock }) {
+export function registerAccountantRoutes(router, { db, today, legal, now: clock, anotarFijos }) {
   /** Deja constancia de la autorización (o de su revocación) para compartir los datos con el contador. */
   const logSharing = (user, req, ip, action, accountantEmail) =>
     appendConsents(
@@ -208,6 +208,8 @@ export function registerAccountantRoutes(router, { db, today, legal, now: clock 
   /** Lee datos del cliente y, solo si la lectura sale bien, registra el «Último acceso» que ve el cliente. */
   async function readAs(user, params, read) {
     const { link, client } = clientFor(user, params);
+    // Fase 18: el contador ve también los fijos del cliente que ya tocaban, aunque el cliente no haya entrado.
+    anotarFijos(client.id);
     const result = await read(client, link);
     db.prepare(`UPDATE accountant_links SET last_access_at = ${NOW_SQL} WHERE id = ?`).run(link.id);
     return result;

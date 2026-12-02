@@ -1,6 +1,16 @@
 import * as React from 'react';
 import { ApiError } from './api';
 
+const DATA_CHANGED = 'cuentaclara-data-changed';
+
+/**
+ * Avisa a las pantallas abiertas de que los datos cambiaron fuera de ellas (fase 18: el registro rápido se abre
+ * desde cualquier pantalla). Todas las que usan useLoad vuelven a pedir sus datos sin parpadear.
+ */
+export function notifyDataChanged() {
+  window.dispatchEvent(new Event(DATA_CHANGED));
+}
+
 /** Carga datos del servidor. Nunca muestra datos de ejemplo: o hay datos reales, o carga, o error. */
 export function useLoad<T>(fn: () => Promise<T>, deps: React.DependencyList) {
   const [state, setState] = React.useState<{ data: T | null; error: ApiError | Error | null; loading: boolean }>({
@@ -24,6 +34,11 @@ export function useLoad<T>(fn: () => Promise<T>, deps: React.DependencyList) {
   }, deps);
   React.useEffect(() => {
     run();
+  }, [run]);
+  React.useEffect(() => {
+    const on = () => run(true);
+    window.addEventListener(DATA_CHANGED, on);
+    return () => window.removeEventListener(DATA_CHANGED, on);
   }, [run]);
   return { ...state, reload: () => run(true) };
 }

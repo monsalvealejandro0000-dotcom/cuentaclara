@@ -20,6 +20,7 @@ import { AccountantCard } from '@/components/accountant';
 import { greetingName } from '@/pages/dashboard';
 import { PASSWORD_HINT, passwordError } from '@/pages/auth';
 import { PrivacyCard } from '@/components/privacy-card';
+import { InstallCard } from '@/components/install';
 import { EmailCard, SecurityActivityCard, TwoFactorCard } from '@/components/security';
 import { useLoad } from '@/lib/use-load';
 import type { SecurityInfo } from '@/lib/types';
@@ -220,6 +221,8 @@ export function SettingsPage() {
         <AccountantCard />
 
         <CurrencyCard />
+
+        <InstallCard />
 
         <Card>
           <CardTitle>Apariencia</CardTitle>

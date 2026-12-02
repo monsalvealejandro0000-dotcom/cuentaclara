@@ -26,6 +26,8 @@ import { registerLegalRoutes } from './routes/legal.js';
 import { registerPqrRoutes } from './routes/pqr.js';
 import { registerAccountRoutes } from './routes/account.js';
 import { registerBackupRoutes } from './routes/backup.js';
+import { registerRecurringRoutes } from './routes/recurring.js';
+import { generateRecurring } from './recurring.js';
 import { createMailer } from './mail.js';
 import { createAvisos } from './avisos.js';
 import { paymentConfigLoader } from './payments.js';
@@ -54,12 +56,13 @@ const MIME = {
 /**
  * CSP. `styleHashes`: huellas SHA-256 de los <style> en línea que se permiten (solo los de la página servida).
  * Solo se carga código, estilos, fuentes e imágenes de este mismo servidor: nada de terceros.
+ * `worker-src 'self'`: el service worker de la app instalada (web/public/sw.js, fase 18), solo de este servidor.
  */
 function contentSecurityPolicy(styleHashes = [], secure = false) {
   const styleSrc = ["'self'", ...styleHashes.map((h) => `'sha256-${h}'`)].join(' ');
   return (
     `default-src 'self'; script-src 'self'; style-src ${styleSrc}; img-src 'self' data:; connect-src 'self'; ` +
-    "font-src 'self'; manifest-src 'self'; media-src 'none'; worker-src 'none'; frame-src 'none'; object-src 'none'; " +
+    "font-src 'self'; manifest-src 'self'; media-src 'none'; worker-src 'self'; frame-src 'none'; object-src 'none'; " +
     "base-uri 'self'; form-action 'self'; frame-ancestors 'none'" +
     (secure ? '; upgrade-insecure-requests' : '')
   );
@@ -108,6 +111,7 @@ const ROUTE_MODULES = [
   registerPqrRoutes,
   registerAccountRoutes,
   registerBackupRoutes,
+  registerRecurringRoutes,
 ];
 
 function sendJson(res, status, data) {
@@ -230,6 +234,15 @@ export function createApp({
     backupToken,
     avisos: createAvisos({ db, configPath: avisosConfigPath, appUrl: mail.baseUrl(), logger, now }),
   };
+  /** Anota los fijos pendientes de una cuenta (fase 18). Un fallo aquí se registra, pero nunca impide usar la app. */
+  function anotarFijos(userId) {
+    try {
+      generateRecurring(db, userId, ctx.today());
+    } catch (err) {
+      logger.error('[fijos]', userId, err);
+    }
+  }
+  ctx.anotarFijos = anotarFijos;
   for (const register of ROUTE_MODULES) register(router, ctx);
   const root = path.resolve(publicDir);
   const allowed = allowedHosts ? new Set(allowedHosts.map(hostName)) : null;
@@ -259,6 +272,8 @@ export function createApp({
       if (match.route.auth && match.route.consent !== false && pendingConsents(db, legal, user).length) {
         throw new HttpError(403, 'CONSENT_REQUIRED', 'Para seguir usando CuentaClara acepta los términos y la política de privacidad vigentes.');
       }
+      // Fase 18: antes de leer o cambiar nada, se anotan los fijos de cada mes que ya tocaban hasta hoy.
+      if (match.route.auth) anotarFijos(user.id);
 
       const result = await match.route.handler({
         req,

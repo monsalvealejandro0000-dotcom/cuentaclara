@@ -1,11 +1,19 @@
 import * as React from 'react';
-import { ArrowLeftRight, CalendarDays, FileText, LayoutDashboard, LogOut, Monitor, Moon, Settings, Sun, Users } from 'lucide-react';
+import { ArrowLeftRight, CalendarDays, FileText, LayoutDashboard, LogOut, Monitor, Moon, Plus, Settings, Sun, Users } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuthed } from '@/lib/session';
 import { useTheme, type ThemePref } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { LegalFooter } from '@/components/legal';
 import { VerifyEmailBanner } from '@/components/security';
+import { QuickAddDialog } from '@/components/quick-add';
+import { MovementDialog, type MovementDraft } from '@/components/movement-dialog';
+import { replaceUrl } from '@/lib/router';
+import { notifyDataChanged } from '@/lib/use-load';
+import type { MovementType } from '@/lib/types';
+
+/** Pantallas sin el botón «+» de registro rápido: las de un cliente (solo lectura), pagar y PQR. */
+const NO_QUICK_ADD = /^\/(clientes|planes\/pagar|pqr)(\/|$)/;
 
 export const NAV = [
   { path: '/dashboard', label: 'Dashboard', short: 'Inicio', icon: LayoutDashboard },
@@ -61,9 +69,24 @@ export function ThemeSwitch({ className }: { className?: string }) {
 /** Plan Contador (fase 10): «Clientes» en la barra lateral, debajo de Dashboard. En el celular va en una tarjeta del Dashboard. */
 const CLIENTS_NAV = { path: '/clientes', label: 'Clientes', short: 'Clientes', icon: Users };
 
-export function AppShell({ path, children }: { path: string; children: React.ReactNode }) {
+export function AppShell({ path, query, children }: { path: string; query: URLSearchParams; children: React.ReactNode }) {
   const { user, plan, signOut } = useAuthed();
-  const isActive = (p: string) => path === p || path.startsWith(`${p}/`);
+  // Fase 18: registro rápido desde cualquier pantalla («+»), y «Más opciones» con el formulario completo.
+  const [quick, setQuick] = React.useState<MovementType | null>(null);
+  const [more, setMore] = React.useState<MovementDraft | null>(null);
+  const quickAdd = !NO_QUICK_ADD.test(path);
+  // Accesos directos del ícono instalado (manifest.webmanifest): #/dashboard?anotar=gasto abre el registro rápido.
+  const anotar = query.get('anotar');
+  React.useEffect(() => {
+    if (anotar !== 'gasto' && anotar !== 'ingreso') return;
+    setQuick(anotar);
+    const rest = new URLSearchParams(query);
+    rest.delete('anotar');
+    replaceUrl(rest.toString() ? `${path}?${rest}` : path);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [anotar]);
+  // «Fijos» (fase 18) es parte de Movimientos: se entra desde allí.
+  const isActive = (p: string) => path === p || path.startsWith(`${p}/`) || (p === '/movimientos' && path === '/fijos');
   const sideNav = plan.tier === 'contador' ? [NAV[0], CLIENTS_NAV, ...NAV.slice(1)] : NAV;
   const logout = async () => {
     try {
@@ -81,6 +104,15 @@ export function AppShell({ path, children }: { path: string; children: React.Rea
           <a href="#/dashboard" className="rounded-2xl px-3 py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <Logo />
           </a>
+          {quickAdd && (
+            <button
+              type="button"
+              onClick={() => setQuick('gasto')}
+              className="mt-3 flex h-11 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-foreground text-sm font-semibold text-background shadow-sm transition-colors hover:bg-foreground/88 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card active:scale-[.98] [&_svg]:size-[18px]"
+            >
+              <Plus aria-hidden="true" /> Anotar
+            </button>
+          )}
           <nav aria-label="Principal" className="mt-4 grid gap-1">
             {sideNav.map((n) => (
               <a
@@ -119,11 +151,45 @@ export function AppShell({ path, children }: { path: string; children: React.Rea
         </div>
       </aside>
 
-      <main id="main" className="mx-auto w-full max-w-[1240px] min-w-0 px-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 md:pb-12 md:pt-7">
+      <main id="main" className="mx-auto w-full max-w-[1240px] min-w-0 px-4 pb-[calc(10.5rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 md:pb-12 md:pt-7">
         <VerifyEmailBanner />
         {children}
         <LegalFooter className="mt-12 border-t border-border pt-5" pqr />
       </main>
+
+      {quickAdd && (
+        <button
+          type="button"
+          onClick={() => setQuick('gasto')}
+          aria-label="Anotar un gasto o un ingreso"
+          title="Anotar"
+          data-testid="quick-add-fab"
+          className="no-print fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-4 z-40 grid size-14 cursor-pointer place-items-center rounded-full bg-foreground text-background shadow-lg ring-4 ring-background transition-transform focus-visible:outline-none focus-visible:ring-ring active:scale-95 md:hidden [&_svg]:size-7"
+        >
+          <Plus aria-hidden="true" />
+        </button>
+      )}
+
+      {quick && (
+        <QuickAddDialog
+          type={quick}
+          onClose={() => setQuick(null)}
+          onMore={(d) => {
+            setQuick(null);
+            setMore(d);
+          }}
+        />
+      )}
+      {more && (
+        <MovementDialog
+          draft={more}
+          onClose={() => setMore(null)}
+          onSaved={() => {
+            setMore(null);
+            notifyDataChanged();
+          }}
+        />
+      )}
 
       <nav
         aria-label="Principal"

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Download, Plus } from 'lucide-react';
+import { Download, Plus, Repeat } from 'lucide-react';
 import { api, errorMessage } from '@/lib/api';
 import { useAuthed } from '@/lib/session';
 import { useLoad } from '@/lib/use-load';
@@ -124,6 +124,9 @@ export function MovementsPage({ query }: { query: URLSearchParams }) {
               <Button variant="expense" onClick={() => add('gasto')}>
                 <Plus /> Gasto
               </Button>
+              <ButtonLink variant="outline" href="#/fijos" title="Gastos e ingresos que se anotan solos cada mes">
+                <Repeat /> Fijos
+              </ButtonLink>
             </>
           )
         }
@@ -250,6 +253,14 @@ export function MovementsPage({ query }: { query: URLSearchParams }) {
                           <Badge tone="brand">Factura {m.invoice_number}</Badge>
                         </a>
                       )}
+                      {m.recurring_id != null &&
+                        (scope.readOnly ? (
+                          <Badge tone="violet">Fijo</Badge>
+                        ) : (
+                          <a href="#/fijos" className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" title="Lo anotó solo un fijo de cada mes">
+                            <Badge tone="violet">Fijo</Badge>
+                          </a>
+                        ))}
                       {m.type === 'gasto' && !m.deductible && <Badge>No deducible</Badge>}
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">{m.category}</p>

@@ -7,6 +7,7 @@ import { Loading } from '@/components/common';
 import { LoginPage, RegisterPage } from '@/pages/auth';
 import { DashboardPage } from '@/pages/dashboard';
 import { MovementsPage } from '@/pages/movements';
+import { FixedPage } from '@/pages/fixed';
 import { InvoiceDetailPage, InvoicesPage } from '@/pages/invoices';
 import { CalendarPage } from '@/pages/calendar';
 import { SettingsPage } from '@/pages/settings';
@@ -39,6 +40,8 @@ const ROUTES: Route[] = [
   { re: /^\/pqr\/?$/, title: 'Peticiones, quejas y reclamos', render: () => <PqrPage /> },
   { re: /^\/dashboard\/?$/, title: 'Dashboard', render: ({ query }) => <DashboardPage query={query} /> },
   { re: /^\/movimientos\/?$/, title: 'Movimientos', render: ({ query }) => <MovementsPage query={query} /> },
+  // Fase 18: gastos e ingresos fijos que se anotan solos cada mes.
+  { re: /^\/fijos\/?$/, title: 'Fijos de cada mes', render: () => <FixedPage /> },
   { re: /^\/facturas\/?$/, title: 'Facturas', render: ({ query }) => <InvoicesPage query={query} /> },
   { re: /^\/facturas\/([^/]+)\/?$/, title: 'Factura', render: ({ params }) => <InvoiceDetailPage id={params[0]} /> },
   { re: /^\/calendario\/?$/, title: 'Calendario', render: ({ query }) => <CalendarPage query={query} /> },
@@ -116,7 +119,7 @@ export function App() {
   const page = match.r.render({ query, params: match.m!.slice(1) });
   if (match.r.public) return <React.Fragment key={key}>{page}</React.Fragment>;
   return (
-    <AppShell path={path}>
+    <AppShell path={path} query={query}>
       <ProGateProvider>
         <React.Fragment key={key}>{page}</React.Fragment>
       </ProGateProvider>

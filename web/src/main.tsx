@@ -6,6 +6,9 @@ import { App } from './App';
 import { ToastProvider } from '@/components/ui/toast';
 import { ConfirmProvider } from '@/components/confirm';
 import { SessionProvider } from '@/lib/session';
+import { initPwa } from '@/lib/pwa';
+
+initPwa();
 
 createRoot(document.getElementById('app')!).render(
   <React.StrictMode>

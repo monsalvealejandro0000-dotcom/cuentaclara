@@ -1,6 +1,6 @@
 # CuentaClara
 
-App web para independientes en Colombia: registra ingresos y gastos, calcula el beneficio mensual y muestra cuánto reservar para impuestos (IVA por periodos del formulario 300 y estimación del impuesto de renta con la tabla del art. 241 del Estatuto Tributario, descontando la retención en la fuente). Incluye facturas o cuentas de cobro, calendario y un panel de analítica (AnalyticsBento). Detalle: [docs/07-impuestos-colombia.md](docs/07-impuestos-colombia.md).
+App web para independientes en Colombia: registra ingresos y gastos, calcula el beneficio mensual y muestra cuánto reservar para impuestos (IVA por periodos del formulario 300 y estimación del impuesto de renta con la tabla del art. 241 del Estatuto Tributario, descontando la retención en la fuente). Incluye facturas o cuentas de cobro, calendario y un panel de analítica (AnalyticsBento). Detalle: [docs/07-impuestos-colombia.md](docs/07-impuestos-colombia.md). Se instala en el celular como una app, tiene un botón **+** para anotar un gasto en segundos y anota sola cada mes los gastos e ingresos fijos ([docs/18-app-en-el-celular.md](docs/18-app-en-el-celular.md)).
 
 **Moneda local:** por defecto, pesos colombianos. En Configuración → Moneda se elige entre las 153 monedas oficiales vigentes (ISO 4217), cada una con el formato de su país. Cambiar la moneda no convierte los importes ya registrados. La renta se calcula en UVT (pesos), así que con otra moneda su estimación no es válida.
 
@@ -137,7 +137,7 @@ npm run restore -- data/backups/cuentaclara-AAAAMMDD-HHMMSS-mmm.db --confirmar
 npm test
 ```
 
-Compila la interfaz y ejecuta 160 pruebas automáticas. Cada una usa una base de datos temporal que se borra al terminar; nunca tocan `data/app.db`. Para comprobar los tipos de TypeScript:
+Compila la interfaz y ejecuta 214 pruebas automáticas. Cada una usa una base de datos temporal que se borra al terminar; nunca tocan `data/app.db`. Para comprobar los tipos de TypeScript:
 
 ```bash
 npm run typecheck
@@ -162,6 +162,7 @@ npm run typecheck
 | 13. Verificar el correo, recuperar la contraseña y segundo factor | [docs/13-correo-y-segundo-factor.md](docs/13-correo-y-segundo-factor.md) |
 | 14. Publicada en internet (Railway) | [docs/14-publicar-en-railway.md](docs/14-publicar-en-railway.md) |
 | 15. Avisos de cuentas nuevas y entradas | [docs/15-avisos.md](docs/15-avisos.md) |
+| 18. App en el celular: instalarla, registro rápido y fijos de cada mes | [docs/18-app-en-el-celular.md](docs/18-app-en-el-celular.md) |
 
 > Las fases 1 a 5 describen la primera versión de la interfaz (`public/`, HTML/JS). Las funciones y pantallas son las mismas; desde la fase 6 la interfaz está en `web/src`.
 

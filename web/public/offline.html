@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0b0c" />
+    <title>Sin conexión · CuentaClara</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- La muestra el service worker (sw.js) cuando la app instalada se abre sin internet. -->
+    <style>
+      html{color-scheme:light dark}
+      body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:24px 16px;box-sizing:border-box;background:#f5f5f3;color:#0b0b0c;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+      section{box-sizing:border-box;width:100%;max-width:26rem;background:#fff;border:1px solid rgb(11 11 12/.09);border-radius:28px;padding:28px;text-align:center}
+      svg{width:64px;height:64px;display:block;margin:0 auto}
+      h1{font-size:22px;line-height:1.25;letter-spacing:-.01em;margin:16px 0 8px}
+      p{margin:0 0 20px;color:#66666c}
+      a{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;background:#0b0b0c;color:#fff;font-weight:500;text-decoration:none}
+      a:focus-visible{outline:2px solid #3c2cff;outline-offset:3px}
+      @media (prefers-color-scheme:dark){
+        body{background:#09090a;color:#f4f4f5}
+        section{background:#111113;border-color:rgb(255 255 255/.1)}
+        p{color:#a1a1aa}
+        a{background:#f4f4f5;color:#0b0b0c}
+        a:focus-visible{outline-color:#6a5cff}
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section aria-labelledby="titulo">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0b0b0c"/><path d="M8 21c3-1 4-8 8-8s4 5 8-4" fill="none" stroke="#3BF08C" stroke-width="2.6" stroke-linecap="round"/><circle cx="24" cy="9" r="2.4" fill="#3BF08C"/></svg>
+        <h1 id="titulo">Sin conexión a internet</h1>
+        <p>CuentaClara guarda tus datos en el servidor, así que necesita internet para mostrarlos. Conéctate a wifi o a tus datos y vuelve a intentarlo.</p>
+        <a href="/">Volver a intentar</a>
+      </section>
+    </main>
+  </body>
+</html>

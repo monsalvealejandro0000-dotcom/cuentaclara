@@ -16,6 +16,7 @@ import { PlanEndingBanner, ReportButton } from '@/components/plan';
 import { ClientDeclarations, DashboardReminders } from '@/components/reminders';
 import { ClientsShortcut } from '@/components/accountant';
 import { useScope } from '@/lib/scope';
+import { InstallBanner } from '@/components/install';
 
 /** Grupos del treemap de gastos, con los colores del bento. */
 const EXPENSE_GROUPS: { id: string; name: string; color: string; ink?: 'dark' | 'light'; categories: string[] }[] = [
@@ -169,6 +170,7 @@ export function DashboardPage({ query }: { query: URLSearchParams }) {
       ) : (
         <>
           <PlanEndingBanner />
+          <InstallBanner />
           <ClientsShortcut />
           <DashboardReminders />
         </>

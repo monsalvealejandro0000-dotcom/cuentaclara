@@ -83,7 +83,34 @@ export type Movement = {
   notes: string;
   invoice_id: number | null;
   invoice_number: string | null;
+  /** Fase 18: el fijo que lo anotó solo (null si se anotó a mano o si ese fijo ya se quitó). */
+  recurring_id: number | null;
   amounts: Amounts;
+};
+
+/** Fase 18: un gasto o ingreso fijo que se anota solo cada mes (GET /api/recurring). */
+export type Recurring = {
+  id: number;
+  type: MovementType;
+  concept: string;
+  category: string;
+  base_cents: number;
+  vat_rate: number;
+  irpf_rate: number;
+  deductible: boolean;
+  notes: string;
+  /** Día del mes (1–31; en los meses más cortos, el último día). */
+  day: number;
+  /** Próxima fecha en que se anotará. */
+  next_date: string;
+  amounts: Amounts;
+};
+
+/** Fase 18: ayudas del registro rápido (GET /api/movement-hints). */
+export type MovementHints = {
+  order: Record<MovementType, string[]>;
+  last: Record<MovementType, Record<string, { vat_rate: number; irpf_rate: number; deductible: boolean }>>;
+  concepts: Record<MovementType, Record<string, string[]>>;
 };
 
 export type Totals = {
