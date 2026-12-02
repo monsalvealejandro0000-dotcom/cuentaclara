@@ -590,6 +590,30 @@ test('npm run seguridad: estado, quitar la verificación en dos pasos y cerrar s
   assert.match(ev.detail, /por el administrador/);
 });
 
+test('npm run seguridad --nueva-clave: el administrador pone una contraseña nueva sin escribirla en el comando', async () => {
+  const u = await registerUser(srv.baseUrl);
+  const script = path.join(ROOT, 'scripts', 'seguridad.js');
+  const run = (input, flag = '--nueva-clave') =>
+    execFileSync(process.execPath, [script, `--db=${srv.dbPath}`, `--email=${u.user.email}`, flag], { encoding: 'utf8', input, stdio: ['pipe', 'pipe', 'pipe'] });
+  const nueva = 'Girasol-azul-2027';
+
+  // Lo que falla no cambia nada: la sesión sigue abierta y la contraseña anterior sigue valiendo.
+  assert.throws(() => run(`${nueva}\nGirasol-rojo-2027\n`), /no son iguales/);
+  assert.throws(() => run('corta-1\ncorta-1\n'), /Mínimo 10 caracteres/);
+  assert.throws(() => run('', `--nueva-clave=${nueva}`), /No pongas la contraseña en el comando/);
+  assert.equal((await u.c.get('/api/auth/me')).status, 200);
+
+  const out = run(`${nueva}\n${nueva}\n`);
+  assert.match(out, /la contraseña de .* cambió/);
+  assert.ok(!out.includes(nueva), 'la contraseña no aparece en lo que muestra el script');
+  assert.equal((await u.c.get('/api/auth/me')).status, 401, 'sus sesiones se cerraron');
+  assert.equal((await login(u.user.email, u.creds.password)).first.status, 401, 'la anterior ya no sirve');
+  const back = await login(u.user.email, nueva);
+  assert.ok(back.first.data.user, 'entra con la nueva');
+  const ev = (await back.c.get('/api/account/security')).data.events.find((e) => e.type === 'contrasena_cambiada');
+  assert.match(ev.detail, /por el administrador/);
+});
+
 test('eliminar la cuenta borra enlaces, códigos de respaldo, correos anteriores y actividad', async () => {
   const u = await withTwoFactor();
   await u.c.post('/api/account/email', { new_email: uniq(), password: u.creds.password });

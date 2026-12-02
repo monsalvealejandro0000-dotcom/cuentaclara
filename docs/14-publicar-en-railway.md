@@ -1,6 +1,6 @@
 # 14. Publicada en internet (Railway)
 
-> 18/11/2026. CuentaClara está en línea en **https://cuentaclara-production-9f9faceb.up.railway.app**, con HTTPS.
+> 18/11/2026. CuentaClara está en línea en **https://micuentaclara.up.railway.app**, con HTTPS. (Hasta el 19/11/2026 era `cuentaclara-production-9f9faceb.up.railway.app`, que ya no funciona. Para cambiar la dirección: clic en el cuadro del servicio **cuentaclara** → pestaña **Settings** del servicio, no la del proyecto → **Networking** → *Public Networking* → editar. Después hay que **volver a desplegar**, porque `ALLOWED_HOSTS` y `APP_URL` toman la dirección nueva solo al arrancar; mientras tanto la app responde «Dominio no permitido». Y cambiar `url` en `data/copia-remota.json`.)
 
 ## Cómo está montada
 
@@ -53,6 +53,20 @@ node scripts/seguridad.js --db=/data/app.db --email=correo@ejemplo.com --confirm
 ```
 
 Si Railway actualiza Node, cambia `26.13.0` por la versión que muestre `ls /mise/installs/node`.
+
+### Si olvidaste tu contraseña
+
+Mientras no haya correos (Brevo), «¿Olvidaste tu contraseña?» no puede enviarte el enlace. En su lugar, en la Console (después de la línea `export PATH=…`):
+
+```bash
+node scripts/seguridad.js --db=/data/app.db --email=tu-correo@ejemplo.com --nueva-clave
+```
+
+El script te pide la contraseña nueva dos veces. **No se ve mientras la escribes** (sale `*` por cada letra); termina cada una con Enter. Mínimo 10 caracteres, con letras y números. Al terminar se cierran todas las sesiones de esa cuenta y queda anotado en su actividad de seguridad. Si fallaste muchas veces al entrar, espera 15 minutos antes de probar la nueva.
+
+No pongas la contraseña en el comando (`--nueva-clave=…`): el script se niega, porque quedaría a la vista. Es para **tu** cuenta: a otra persona no le pongas una contraseña que tú conozcas. Que use «¿Olvidaste tu contraseña?» cuando haya correos.
+
+En tu computador, para la copia local de la app: `npm run seguridad -- --email=tu-correo@ejemplo.com --nueva-clave`.
 
 ## Copias en tu computador (gratis)
 

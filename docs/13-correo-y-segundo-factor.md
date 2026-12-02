@@ -62,6 +62,7 @@ TÚ (administrador, en la terminal)
 npm run seguridad -- --email=ana@correo.com                 → estado de la cuenta
 npm run seguridad -- --email=ana@correo.com --quitar-2fa    → quita la verificación en dos pasos
 npm run seguridad -- --email=ana@correo.com --cerrar-sesiones
+npm run seguridad -- --email=tu@correo.com --nueva-clave    → tu contraseña nueva, sin correo (la pide sin mostrarla)
 npm run seguridad -- --probar-correo=tu@correo.com          → comprueba que Brevo envía
 ```
 
